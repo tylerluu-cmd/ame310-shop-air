@@ -1,0 +1,266 @@
+/* Shop Air live scene. These styles live in the component's shadow root: nothing here leaks into the
+   Streamlit page and the page's CSS does not reach in.
+   Look: a dark, flat shop floor; the machines are technical cutaway illustrations in neutral metal tones
+   (scene.js draws them); colour that is not grey means temperature (air) or a state (met, warning, limit).
+   The palette is ui/theme.py's: ui/play.py prepends its custom properties (--bg, --text-dim, --metal-*, ...)
+   to this file, so no colour value is written here. */
+
+:host { display: block; }
+
+.stage {
+  position: relative; width: 100%; height: 100vh; overflow: hidden; background: var(--bg);
+  color: var(--text); user-select: none; -webkit-user-select: none;
+  font-family: Archivo, "Arial Narrow", Arial, sans-serif; font-variant-numeric: tabular-nums;
+}
+svg.world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible;
+  font-family: Archivo, "Arial Narrow", Arial, sans-serif; }
+.field { fill: var(--bg); }
+.floor { fill: var(--bg-raised); }
+.txt { fill: var(--text); }
+/* only the parts, the gauge handles and the HTML controls take the pointer; drawings and labels let it through */
+#cv, #pipes, #heat, #states, #labels, #tank-read, #trace, #relief-puff, #alert-s2 { pointer-events: none; }
+.txt-dim { fill: var(--text-dim); }
+text.warn { fill: var(--warn); }
+text.danger { fill: var(--danger); }
+
+/* control-volume boundaries: dashed hairlines, labelled with their kind */
+.cv rect, .cv path { fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-dasharray: 9 7; opacity: .55; }
+.cv text { fill: var(--text-dim); font-size: 18px; font-weight: 700; }
+
+/* pipes: a casing, a dark bore, the air particles inside; flanged unions at the joints */
+.pipe-case { fill: none; stroke: var(--rule); stroke-linecap: round; stroke-linejoin: round; }
+.pipe-bore { fill: none; stroke: var(--bg); stroke-linecap: round; stroke-linejoin: round; }
+.pipe-union { fill: var(--metal-iron-lit); }
+.air { fill: none; stroke-linecap: round; }
+.air.still { opacity: .35; }
+.heat-wave { fill: none; stroke-linecap: round; stroke-width: 3; }
+.heat-wave.off { opacity: 0; }
+
+/* gauge beside the tank */
+.gauge-rail { fill: none; stroke: var(--rule); stroke-width: 6; stroke-linecap: round; }
+.gauge-lines { fill: none; stroke: var(--text); stroke-width: 4; stroke-linecap: round; }
+.gauge-leaders { fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-linecap: round; }
+.handle { fill: var(--text); }
+.handle-hit { cursor: ns-resize; touch-action: none; }
+.handle-hit.off { pointer-events: none; cursor: default; }
+
+/* the floor trace */
+.trace-band { fill: var(--surface); }
+.trace-tool { stroke: var(--ok); stroke-width: 2; }
+.trace-line { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.trace-line.empty { stroke: var(--text-dim); stroke-dasharray: 2 10; stroke-width: 3; }
+.trace-dot { fill: var(--text); }
+
+/* warning marks on the parts */
+.alert-ring { fill: none; stroke: var(--danger); stroke-width: 4; }
+#alert-comp .disc { fill: var(--surface); }
+#alert-comp .ring, #alert-comp .mark { fill: none; stroke: var(--warn); }
+#alert-comp[data-level="limit"] .ring, #alert-comp[data-level="limit"] .mark { stroke: var(--danger); }
+/* live text a pop-out could not avoid is hidden while it is open (no half-clipped words at its edge) */
+.covered { opacity: 0; }
+
+/* clickable parts: a quiet hover cue (the part's hit footprint shows a hairline), a cool focus ring */
+.part { cursor: pointer; outline: none; }
+.part .hit { fill: transparent; stroke: transparent; stroke-width: 2; }
+.part:hover .hit { stroke: var(--rule); }
+.part:focus-visible .hit { stroke: var(--cool); stroke-width: 3; }
+.part.empty-slot .slot, .add-mark .slot { fill: none; stroke: var(--text-dim); stroke-width: 2; stroke-dasharray: 8 7; opacity: .7; }
+.part.empty-slot .plus, .add-mark .plus { stroke: var(--text-dim); stroke-width: 4; stroke-linecap: round; }
+.add-mark .add-label { fill: var(--text-dim); }
+.part:hover .add-mark .slot { opacity: 1; stroke: var(--text); }
+.part:hover .add-mark .plus, .part:hover .add-mark .add-label { stroke: var(--text); fill: var(--text); }
+.part:hover .add-mark .add-label { stroke: none; }
+/* add points belong to the build phase only */
+.stage:not([data-phase="build"]) .add-mark { display: none; }
+
+/* ---- the HTML layer, in world coordinates ---- */
+.layer { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0;
+  pointer-events: none; }
+.layer button, .layer input, .bubble, .banner, .badge { pointer-events: auto; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--cool); outline-offset: 3px; }
+button:disabled { cursor: default; }
+
+/* secondary action: a surface pill; primary action: a solid text-coloured pill */
+.pill { background: var(--surface); color: var(--text); border-radius: 999px; padding: 7px 18px;
+  font-weight: 800; font-size: 18px; }
+.pill:hover:not(:disabled) { background: var(--rule); }
+.pill.ink { background: var(--text); color: var(--bg); }
+
+.hud-left { position: absolute; left: 48px; top: 20px; width: 450px; }
+.hud-left .pill { padding: 5px 14px; font-size: 18px; }
+.hud-left #btn-rule, .hud-left #btn-cond { margin-left: 8px; }
+.hud-left #btn-cond[aria-expanded="true"] { box-shadow: inset 0 0 0 3px var(--cool); }
+.hud-left h1 { margin: 12px 0 0; font-size: 46px; line-height: 1; font-weight: 900; font-stretch: 90%; }
+.hud-left p { margin: 8px 0 0; font-size: 18px; line-height: 1.3; font-weight: 500; color: var(--text-dim); }
+.hud-left ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.hud-left li { display: flex; gap: 10px; align-items: baseline; font-size: 18px; font-weight: 600;
+  line-height: 1.25; margin-bottom: 6px; }
+.hud-left li svg { flex: none; width: 18px; height: 18px; transform: translateY(3px); }
+.hud-left li b { font-weight: 800; white-space: nowrap; margin-left: 10px; }   /* the value right after its label */
+.hud-left li.failed { color: var(--danger); }
+.hud-left li .hold { visibility: hidden; }        /* room held for a value not yet known */
+
+.hud-right { position: absolute; right: 48px; top: 18px; text-align: right; }
+.hud-right .clock { font-size: 76px; line-height: .95; font-weight: 900; font-stretch: 85%; }
+.hud-right .money { margin-top: 18px; font-size: 32px; line-height: 1; font-weight: 800; }
+.hud-right .sub { font-size: 18px; font-weight: 600; margin-top: 4px; color: var(--text-dim); }
+.hud-right.over .money, .hud-right.over #money-of { color: var(--danger); }
+#money-of { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+#money-of .icon { width: 26px; height: 26px; flex: none; }
+
+.below-hint { position: absolute; right: 48px; bottom: 12px; font-size: 18px; font-weight: 500; color: var(--text-dim); }
+
+/* transport, bottom centre: round buttons, the main one solid */
+.transport { position: absolute; left: 720px; top: 836px; }
+.round { position: absolute; border-radius: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); }
+.round svg { display: block; }
+.round.big { left: 0; top: 0; width: 68px; height: 68px; background: var(--text); color: var(--bg); }
+.round.big svg { width: 68px; height: 68px; }
+.round.small { top: 0; width: 48px; height: 48px; background: var(--surface); color: var(--text); }
+.round.small svg { width: 48px; height: 48px; }
+.round.small:hover:not(:disabled) { background: var(--rule); }
+#btn-reset { left: -84px; }
+#btn-speed { left: 84px; }
+.round:disabled { opacity: .35; }
+.transport .end { position: absolute; left: 132px; top: -17px; white-space: nowrap; }
+.transport .cap { position: absolute; top: 37px; transform: translateX(-50%); font-size: 18px; font-weight: 700;
+  white-space: nowrap; color: var(--text-dim); }
+#cap-reset { left: -84px; }
+#cap-main { left: 0; color: var(--text); }
+#cap-speed { left: 84px; }
+[hidden] { display: none !important; }
+
+.hint { position: absolute; left: 490px; width: 460px; top: 752px; text-align: center; font-size: 18px;
+  font-weight: 700; white-space: nowrap; color: var(--text-dim); }
+.hint.over { color: var(--danger); }
+/* the first-time tip: a surface callout with a tail, on the part to click (see drawTip) */
+.tip { position: absolute; z-index: 4; background: var(--text); color: var(--bg); border-radius: 18px; padding: 8px 16px;
+  font-size: 20px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.tip::after { content: ""; position: absolute; width: 0; height: 0; border: 14px solid transparent; }
+.tip.tail-down::after { top: 100%; left: var(--tail, 50%); margin-left: -14px; border-top: 20px solid var(--text); border-bottom: 0; }
+/* in the build phase a ring pulses round Start, the one moving thing that says what to press next */
+.transport.ready #btn-main::after { content: ""; position: absolute; inset: -9px; border-radius: 50%;
+  border: 4px solid var(--cool); opacity: 0; animation: ring 1.8s ease-out infinite; pointer-events: none; }
+@keyframes ring { 0% { transform: scale(.9); opacity: .6; } 100% { transform: scale(1.25); opacity: 0; } }
+/* a message answering the player (a refused Start, a value not understood): the open strip at the top centre,
+   between the mission text and the clock, clear of the plant and its captions */
+.toast { position: absolute; left: 420px; width: 600px; top: 22px; display: flex; justify-content: center;
+  opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.toast span { background: var(--text); color: var(--bg); border-radius: 18px; padding: 10px 18px;
+  font-size: 18px; font-weight: 700; line-height: 1.3; text-align: center; max-width: 600px; }
+.toast.on { opacity: 1; }
+
+/* warnings pinned on the part that is in trouble */
+.badge-col { position: absolute; display: flex; flex-direction: column; gap: 6px; }
+.badge-col { width: max-content; max-width: 250px; }
+/* a leader from the part to its column, in the warning's colour (scene.js badgeSpot decides when one is needed) */
+#badge-leaders { pointer-events: none; }
+.badge-leader { fill: none; stroke-width: 3; stroke-linecap: round; }
+.badge-leader.limit { stroke: var(--danger); } .badge-leader.forecast { stroke: var(--warn); }
+.badge-leader-dot.limit { fill: var(--danger); } .badge-leader-dot.forecast { fill: var(--warn); }
+.badge { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%;
+  background: var(--surface); border-radius: 16px; padding: 6px 12px 7px 8px; }
+.badge.limit { box-shadow: inset 4px 0 0 var(--danger); }
+.badge.forecast { box-shadow: inset 4px 0 0 var(--warn); }
+.badge.open { background: var(--rule); }      /* the warning whose sentence is open */
+.badge .icon { flex: none; width: 32px; height: 32px; }
+.badge b { display: block; font-size: 18px; font-weight: 800; line-height: 1.15; }
+.badge.limit b { color: var(--danger); }
+.badge.forecast b { color: var(--warn); }
+.badge .txt { display: block; }
+.badge .fact { display: block; font-size: 18px; font-weight: 600; line-height: 1.2; margin-top: 1px; }
+.badge-col.tight .fact { display: none; }
+.badge-col.tight .badge { align-items: center; padding: 3px 12px 3px 6px; }
+.badge-col.tight .icon { width: 26px; height: 26px; }
+
+/* pop-out controls: a surface bubble with a tail, coming out of the part that was clicked. The bubble itself
+   never clips (its tail is drawn outside its box); its .body scrolls when it is taller than the floor. */
+.bubble { position: absolute; width: 400px; background: var(--surface); border-radius: 22px; z-index: 5; }
+.bubble > .body { box-sizing: border-box; padding: 18px 22px 20px; overflow-y: auto; border-radius: 22px; overscroll-behavior: contain; }
+/* a pop-out taller than the floor keeps a visible scroll bar, so the rows below its edge are not hidden */
+.bubble.scrolls > .body { scrollbar-width: auto; scrollbar-color: var(--text-dim) var(--bg-raised); }
+.bubble.more { width: 520px; z-index: 6; }
+/* a row of three options needs room for its longest word ("High-performance") inside each tile */
+.bubble:has(.opts.three):not(.more) { width: 480px; }
+.bubble.more h2 { font-size: 20px; }
+.bubble::after { content: ""; position: absolute; width: 0; height: 0; border: 22px solid transparent; }
+.bubble.tail-down::after { top: 100%; left: var(--tail); margin-left: -22px; border-top: 34px solid var(--surface); border-bottom: 0; }
+.bubble.tail-up::after { bottom: 100%; left: var(--tail); margin-left: -22px; border-bottom: 34px solid var(--surface); border-top: 0; }
+.bubble.tail-right::after { left: 100%; top: var(--tail); margin-top: -22px; border-left: 34px solid var(--surface); border-right: 0; }
+.bubble.tail-left::after { right: 100%; top: var(--tail); margin-top: -22px; border-right: 34px solid var(--surface); border-left: 0; }
+.bubble header { display: flex; align-items: baseline; gap: 12px; }
+.bubble h2 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.1; }
+.bubble header .kind { font-size: 18px; font-weight: 600; color: var(--text-dim); }
+.bubble .close { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-raised);
+  display: grid; place-items: center; flex: none; align-self: center; color: var(--text); }
+.bubble h3 { margin: 14px 0 8px; font-size: 18px; font-weight: 700; display: flex; justify-content: space-between; }
+.bubble h3 em { font-style: normal; font-weight: 800; color: var(--text-dim); }
+.bubble p { margin: 10px 0 0; font-size: 18px; line-height: 1.35; font-weight: 500; }
+.bubble .note { font-size: 18px; color: var(--text-dim); }
+.bubble .locked { margin: 12px 0 0; font-size: 18px; }
+.bubble .locked b { font-weight: 800; }
+.bubble .why { margin: 8px 0 0; min-height: 1.35em; font-size: 18px; font-weight: 700; color: var(--danger); }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts.three { grid-template-columns: 1fr 1fr 1fr; }
+.opts.three .opt .n { font-size: 17px; }
+.opts.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.bubble[data-part="compressor"] { width: 500px; }
+.bubble[data-part="tank"] { width: 440px; }
+.bubble.live[data-part="tank"], .bubble.live[data-part="compressor"] { width: 390px; }
+.seg.second { margin-top: 8px; }
+.bubble[data-part="aftercooler"], .bubble[data-part="predict"] { width: 450px; }
+.bubble[data-part="tool"], .bubble[data-part="intercooler"], .bubble[data-part="regulator"] { width: 360px; }
+/* the intercooler's three options in the build phase need the aftercooler's width */
+.bubble[data-part="intercooler"]:not(.live), .bubble[data-part="tool"]:not(.live) { width: 450px; }
+.opt { min-width: 0; text-align: left; background: var(--bg-raised); border-radius: 14px; padding: 9px 12px 10px; display: flex;
+  flex-direction: column; gap: 1px; min-height: 58px; }
+.opt .n { font-size: 18px; font-weight: 800; line-height: 1.1; }
+.opt .s { font-size: 18px; font-weight: 600; line-height: 1.2; color: var(--text-dim); }
+.opt .p { font-size: 18px; font-weight: 800; margin-top: auto; padding-top: 3px; }
+.opt[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--cool); background: var(--bg-raised); }
+.opt:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--rule); }
+.opt:disabled:not([aria-pressed="true"]) { opacity: .4; }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; background: var(--bg-raised); border-radius: 999px; padding: 9px 0; font-size: 18px; font-weight: 800; }
+.seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--cool); }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--rule); }
+.read { display: flex; justify-content: space-between; font-size: 18px; font-weight: 600; margin-top: 8px; color: var(--text-dim); }
+.read b { font-weight: 800; font-size: 18px; white-space: nowrap; margin-left: 12px; color: var(--text); }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: none; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
+  background: linear-gradient(var(--text), var(--text)) 0 / var(--fill, 50%) 100% no-repeat, var(--bg-raised); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--text); margin-top: -9px; border: 0; }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--bg-raised); }
+input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--text); }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--text); border: 0; }
+
+.answer { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+.answer input { width: 150px; font: inherit; font-size: 30px; font-weight: 800; color: var(--text); background: var(--bg-raised);
+  border: 0; border-radius: 14px; padding: 6px 14px; -moz-appearance: textfield; }
+.answer input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.answer input:focus { outline: none; box-shadow: inset 0 0 0 3px var(--cool); }
+.answer span { font-size: 18px; font-weight: 700; }
+.answer .pill { margin-left: auto; padding: 12px 22px; font-size: 18px; }
+
+/* end of a run: the open floor at the top centre, between the objectives and the clock */
+.banner { position: absolute; left: 516px; top: 22px; width: 520px; box-sizing: border-box; background: var(--surface); border-radius: 24px;
+  padding: 20px 24px 22px; z-index: 6; display: flex; gap: 20px; align-items: flex-end; }
+.banner > div { flex: 1 1 auto; }
+.banner h2 { margin: 0; font-size: 30px; line-height: 1.05; font-weight: 900; font-stretch: 88%; }
+.banner p { margin: 8px 0 0; font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--text-dim); }
+.banner .pill { flex: none; padding: 12px 22px; font-size: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .transport.ready #btn-main::after { animation: none; opacity: .5; }
+  .toast { transition: none; }
+}
+
+/* Build mode in the pop-outs: an option that would take the plant over its budget, the plant's price when it is
+   over, the remove button, a single wide option */
+.opt.over .p, .read .over { color: var(--danger); }
+.opts.one { grid-template-columns: 1fr; }
+.pill.remove { margin-top: 16px; background: var(--bg-raised); color: var(--text); padding: 10px 20px; font-size: 18px; font-weight: 800; }
+.pill.remove:hover { background: var(--rule); }

@@ -1,0 +1,141 @@
+<div class="stage" id="stage" data-phase="">
+  <!-- The world: a 1440 x 900 shop floor scaled to fit the window ("meet"); the field runs far past the edges
+       so a window of any shape shows floor, never a letterbox. Every machine, pipe, state point and caption is
+       drawn by scene.js from the plant's layout (one or two compression stages, coolers, one or two tanks, a
+       regulator, one to three tools); this file holds only the fixed layers they are drawn into. -->
+  <svg class="world" id="world" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid meet" role="img"
+       aria-label="Shop air plant: compressed room air is cooled and stored in a receiver tank that feeds the tools">
+    <rect x="-3000" y="-2000" width="7440" height="4900" class="field"/>
+    <!-- the floor the equipment stands on (a quiet raised band) -->
+    <rect id="floor" class="floor" x="-3000" width="7440"/>
+
+    <!-- control-volume boundaries (dashed) with their kind, as in a textbook figure -->
+    <g id="cv" class="cv"></g>
+
+    <!-- pipe runs: casing, bore and the air inside them (particles: colour is temperature, speed is mass flow) -->
+    <g id="pipes"></g>
+
+    <!-- heat leaving the coolers and the tank wall -->
+    <g id="heat"></g>
+
+    <!-- the machines, each one clickable part (scene.js fills them) -->
+    <g id="part-compressor" class="part" data-part="compressor" tabindex="0" role="button"
+       aria-label="Compressor: open its controls"></g>
+    <g id="part-intercooler" class="part" data-part="intercooler" tabindex="0" role="button"
+       aria-label="Intercooler: open its readings"></g>
+    <g id="part-aftercooler" class="part" data-part="aftercooler" tabindex="0" role="button"
+       aria-label="Aftercooler: open its controls"></g>
+    <g id="part-tank" class="part" data-part="tank" tabindex="0" role="button" aria-label="Tank: open its controls"></g>
+    <g id="part-regulator" class="part" data-part="regulator" tabindex="0" role="button"
+       aria-label="Regulator: open its readings"></g>
+    <g id="part-tool" class="part" data-part="tool" data-tool="0" tabindex="0" role="button"
+       aria-label="Tool: open its controls"></g>
+    <g id="part-tool-2" class="part" data-part="tool" data-tool="1" tabindex="0" role="button"
+       aria-label="Tool 2: open its readings"></g>
+    <g id="part-tool-3" class="part" data-part="tool" data-tool="2" tabindex="0" role="button"
+       aria-label="Tool 3: open its readings"></g>
+
+    <!-- Build mode only, in its build phase: add points at the empty positions (scene.js drawAddPoints) -->
+    <g id="part-add-stage" class="part add" data-part="add-stage" tabindex="0" role="button"
+       aria-label="Add a second compression stage" hidden></g>
+    <g id="part-add-tank" class="part add" data-part="add-tank" tabindex="0" role="button"
+       aria-label="Add a second tank" hidden></g>
+    <g id="part-add-regulator" class="part add" data-part="add-regulator" tabindex="0" role="button"
+       aria-label="Add a pressure regulator" hidden></g>
+    <g id="part-add-tool-2" class="part add" data-part="add-tool" data-row="1" tabindex="0" role="button"
+       aria-label="Add a second tool" hidden></g>
+    <g id="part-add-tool-3" class="part add" data-part="add-tool" data-row="2" tabindex="0" role="button"
+       aria-label="Add a third tool" hidden></g>
+
+    <!-- a discharge that is too hot is ringed on its pipe (stage 1, and stage 2 of a two-stage compressor) -->
+    <circle id="alert-s2" class="alert-ring" r="23" hidden/>
+    <circle id="alert-hot-2" class="alert-ring" r="23" hidden/>
+    <!-- leaders from a part to its warnings, when the warnings cannot sit against the part -->
+    <g id="badge-leaders"></g>
+
+    <!-- the tank's switch-band scale beside it: cut-out and cut-in (draggable), tool minimum, relief setting -->
+    <g id="gauge">
+      <path id="gauge-rail" class="gauge-rail"/>
+      <path id="gauge-lines" class="gauge-lines"/>
+      <path id="gauge-leaders" class="gauge-leaders"/>
+      <circle id="h-high" class="handle" r="10"/>
+      <circle id="h-low" class="handle" r="10"/>
+      <circle id="hit-high" class="handle-hit" r="22" fill="transparent"/>
+      <circle id="hit-low" class="handle-hit" r="22" fill="transparent"/>
+      <g id="gauge-labels" class="txt-dim" font-size="18" font-weight="700"></g>
+    </g>
+
+    <!-- numbered state points on the pipes, with their temperature above and pressure below -->
+    <g id="states" class="txt" font-weight="800" text-anchor="middle"></g>
+
+    <!-- live values and ratings beside the parts (scene.js creates the texts for the parts that exist) -->
+    <g id="labels" class="txt" text-anchor="middle"></g>
+
+    <!-- the tank's big readout: pressure, its unit (absolute, as every pressure in the game), temperature -->
+    <g id="tank-read" class="tank-read txt">
+      <text id="tank-p" class="tank-p" text-anchor="end" font-size="58" font-weight="800" font-stretch="88%"></text>
+      <text class="tank-p-unit txt-dim" font-size="20" font-weight="700">kPa abs</text>
+      <text id="tank-t" class="tank-t" font-size="30" font-weight="800"></text>
+    </g>
+
+    <!-- tank pressure so far, drawn straight on the floor -->
+    <g id="trace" transform="translate(48 804)">
+      <text x="0" y="-12" font-size="18" font-weight="800" class="txt">Tank pressure</text>
+      <rect id="trace-band" x="0" width="330" class="trace-band"/>
+      <path id="trace-tool" class="trace-tool"/>
+      <text id="trace-tool-label" x="338" font-size="18" font-weight="700" class="txt-dim"></text>
+      <path id="trace-line" class="trace-line"/>
+      <circle id="trace-dot" r="6" class="trace-dot"/>
+      <text id="trace-now" font-size="18" font-weight="800" class="txt"></text>
+    </g>
+  </svg>
+
+  <!-- HTML laid over the world in the same 1440 x 900 coordinates (scaled with it by scene.js) -->
+  <div class="layer" id="layer">
+    <div class="hud-left">
+      <button class="pill" id="btn-menu" type="button">Menu</button>
+      <button class="pill" id="btn-rule" type="button" hidden>Budget rule</button>
+      <button class="pill" id="btn-cond" type="button" hidden>Conditions</button>
+      <h1 id="m-title"></h1>
+      <p id="m-brief"></p>
+      <ul id="m-objectives"></ul>
+    </div>
+    <div class="hud-right">
+      <div class="clock" id="clock">0:00</div>
+      <div class="sub" id="clock-of"></div>
+      <div class="money" id="money"></div>
+      <div class="sub" id="money-of"></div>
+      <div class="sub" id="money-run"></div>
+    </div>
+
+    <div class="badges" id="badges"></div>
+
+    <div class="below-hint">Scroll down for the plots and the energy balance</div>
+
+    <div class="hint" id="hint"></div>
+    <!-- shown in the build phase until the player first opens a part: says that the parts are clickable -->
+    <div class="tip" id="tip" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="transport">
+      <button class="round small" id="btn-reset" type="button" aria-label="Reset to the build">
+        <svg viewBox="-24 -24 48 48"><path d="M-10 0a10 10 0 1 0 4 -8M-7 -15v8h8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="round big" id="btn-main" type="button" aria-label="Start">
+        <svg viewBox="-34 -34 68 68"><path id="icon-play" d="M-9 -15l24 15l-24 15z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+          <path id="icon-pause" d="M-9 -13v26M9 -13v26" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="round small" id="btn-speed" type="button" aria-label="Change speed">
+        <svg viewBox="-24 -24 48 48"><path d="M-9 -9l10 9l-10 9zM2 -9l10 9l-10 9z" fill="currentColor"/></svg>
+      </button>
+      <button class="pill end" id="btn-end" type="button">End run</button>
+      <span class="cap" id="cap-reset">Reset</span>
+      <span class="cap" id="cap-main">Start</span>
+      <span class="cap" id="cap-speed"></span>
+    </div>
+
+    <div class="bubble" id="bubble" hidden></div>
+    <div class="bubble more" id="badge-more" role="dialog" aria-label="Warning" hidden></div>
+    <div class="banner" id="banner" hidden></div>
+  </div>
+</div>

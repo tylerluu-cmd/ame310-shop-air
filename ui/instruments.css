@@ -1,0 +1,30 @@
+/* Instruments panel under the live scene. Same language as the rest of the game: the dark field, TEXT type
+   in one family, thick lines, colour only for temperature and for the state of a limit, no boxes or borders.
+   The custom properties (--sa-text, --sa-dim, --steel, --iron-dark) are prepended by ui/instruments.py from
+   ui/theme.py. */
+
+:host { display: block; }
+
+.ins {
+  color: var(--sa-text); font-family: Archivo, "Arial Narrow", Arial, sans-serif; font-variant-numeric: tabular-nums;
+  max-width: 1328px;
+}
+.head h2 { margin: 0; font-size: 46px; line-height: 1; font-weight: 900; font-stretch: 88%; }
+.head p { margin: 10px 0 0; font-size: 18px; font-weight: 500; line-height: 1.35; max-width: 62ch; color: var(--sa-dim); }
+h3 { margin: 56px 0 14px; font-size: 28px; font-weight: 850; font-stretch: 90%; line-height: 1.1; }
+p.eq { margin: -4px 0 18px; font-size: 17px; font-weight: 500; line-height: 1.45; max-width: 72ch; color: var(--sa-dim); }
+p.eq b { font-weight: 800; white-space: nowrap; color: var(--sa-text); }
+
+svg.now { margin-top: 44px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
+svg text { font-family: Archivo, "Arial Narrow", Arial, sans-serif; fill: var(--sa-text); }
+svg.chart { margin-top: 18px; touch-action: none; }
+svg.chart .hit { fill: transparent; cursor: crosshair; }
+
+/* the steady-flow pipe: a steel casing with a dark bore */
+.pipe-case { fill: none; stroke: var(--steel); stroke-width: 20; stroke-linecap: round; }
+.pipe-bore { fill: none; stroke: var(--iron-dark); stroke-width: 12; stroke-linecap: round; }
+/* air dots in the pipe: colour is temperature, speed is mass flow (set from instruments.js) */
+.air { fill: none; stroke-linecap: round; stroke-width: 7; stroke-dasharray: 1 28; animation: go 1s linear infinite; }
+@keyframes go { to { stroke-dashoffset: -29; } }
+@media (prefers-reduced-motion: reduce) { .air { animation: none; } }

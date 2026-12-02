@@ -1,0 +1,35 @@
+<div class="ins" id="ins" data-phase="">
+  <!-- Instruments panel (ui/instruments.py). Every drawing is an SVG with a fixed 1200-unit-wide viewBox that
+       scales to the page width; instruments.js redraws the dynamic groups in place on each data update. -->
+  <header class="head">
+    <h2>Instruments</h2>
+    <p>The run so far, sampled from the simulation. Hover a plot to read every value at one instant.</p>
+  </header>
+
+  <svg class="now" id="now" viewBox="0 0 1200 400" role="img"
+       aria-label="The states through the compressor and aftercooler, and the tank's rates of change">
+    <path class="pipe-case" d="M10 196 H850"/>
+    <path class="pipe-bore" d="M10 196 H850"/>
+    <path class="air" id="air-a" d="M10 196 H160"/>
+    <path class="air" id="air-b" d="M270 196 H450"/>
+    <path class="air" id="air-c" d="M560 196 H850"/>
+    <g id="now-blocks"></g>
+    <g id="now-text"></g>
+  </svg>
+
+  <h3>The run so far</h3>
+  <svg class="chart" id="ch-P" viewBox="0 0 1200 300" role="img" aria-label="Tank pressure against time"></svg>
+  <svg class="chart" id="ch-T" viewBox="0 0 1200 290" role="img"
+       aria-label="Tank, compressor discharge and aftercooler exit temperatures against time"></svg>
+  <svg class="chart" id="ch-S" viewBox="0 0 1200 260" role="img"
+       aria-label="Mass in the tank, compressor power, and mass flows against time"></svg>
+
+  <h3>Energy and mass balance since the start</h3>
+  <p class="eq">Shaft work in plus the enthalpy of the air drawn in must equal what the tank stored plus what
+    left as heat and with the air: <b>W<sub>c</sub> + m<sub>in</sub>h<sub>1</sub> = ΔU + Q<sub>ac</sub> +
+    Q<sub>ic</sub> + Q<sub>loss</sub> + E<sub>out</sub></b>, with h and u measured from 0 K; Q<sub>ic</sub>, the
+    heat an intercooler removes between two compression stages, is zero without one. The two bars below are
+    drawn to the same scale.</p>
+  <svg class="bal" id="bal" viewBox="0 0 1200 690" role="img"
+       aria-label="Energy and mass balance bars with their residuals"></svg>
+</div>

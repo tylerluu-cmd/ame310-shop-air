@@ -1,0 +1,23 @@
+# Everything beyond requirements.txt that the tests, the investigations and the deliverable builders need.
+# Install with: python -m pip install -r requirements-dev.txt   (this also installs requirements.txt)
+-r requirements.txt
+
+# tests: python -m pytest -q, and the browser suite in tests/e2e (it also needs Google Chrome, see README.md)
+pytest>=8,<10
+playwright>=1.45,<2
+
+# investigations (python -m investigations.run) and the screenshot script
+matplotlib>=3.9,<4
+pillow>=10,<14
+
+# deliverable builders (report, slides and source-code PDF, in ../deliverables/build)
+python-docx>=1.1,<2
+python-pptx>=1.0,<2
+lxml>=5,<7
+latex2mathml>=3.77,<4
+pypdf>=4,<8
+pymupdf>=1.24,<3
+reportlab>=4,<6
+pygments>=2.17,<3
+fonttools>=4.50,<5
+pywin32>=306; sys_platform == "win32"

@@ -1,0 +1,25 @@
+# Shop Air theme. The page is the game's dark field everywhere, so there is never a light flash between
+# screens; ui/theme.py holds the same palette and adds the rest of the look in CSS.
+
+[theme]
+base = "dark"
+primaryColor = "#F1ECE2"
+backgroundColor = "#14161A"
+secondaryBackgroundColor = "#252932"
+textColor = "#F1ECE2"
+linkColor = "#5CC8F5"
+borderColor = "#353A45"
+showWidgetBorder = false
+baseRadius = "full"
+buttonRadius = "full"
+font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap"
+headingFont = "Archivo"
+baseFontSize = 17
+
+[client]
+toolbarMode = "minimal"
+showSidebarNavigation = false
+showErrorDetails = "none"
+
+[browser]
+gatherUsageStats = false
